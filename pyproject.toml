@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "salesflow-kr"
+version = "0.1.0"
+description = "PostgreSQL → pandas → Matplotlib 매출 분석 파이프라인과 PDF 리포트 생성 CLI"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "ohhyeongeun" }]
+keywords = ["postgresql", "pandas", "matplotlib", "sales", "report", "korean"]
+dependencies = [
+  "pandas>=2.2",
+  "matplotlib>=3.8",
+  "psycopg2-binary>=2.9.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
+
+[project.scripts]
+salesflow = "salesflow.cli:main"
+
+[project.urls]
+Repository = "https://github.com/ohhyeongeun/salesflow-kr"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+salesflow = ["sql/*.sql", "sql/queries/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
