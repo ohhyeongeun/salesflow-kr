@@ -7,3 +7,5 @@ dist/
 .ruff_cache/
 .env
 salesflow-report/
+
+rust/target/
