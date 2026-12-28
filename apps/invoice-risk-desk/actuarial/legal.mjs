@@ -1,0 +1,41 @@
+// Paraphrases of official Korean source text, not a legal decision. Checked 2026-12-28.
+const ACT="보험업법 · 법률 제20436호 · 시행 2025-01-31";
+const RULE="보험업감독규정 · 금융위원회고시 제2026-49호 · 시행 2026-11-09";
+const ruleURL="https://www.law.go.kr/LSW/admRulLsInfoR.do?admRulSeq=2100000288080&chrClsCd=010202";
+export const LEGAL_ITEMS=Object.freeze([
+  {id:"rating",type:"statute",title:"보험요율의 근거와 계약자 간 공정성",article:"보험업법 제129조",version:ACT,
+    url:"https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1023265821",
+    rule:"보험회사의 요율 산정은 객관적 통계와 신뢰도에 근거해야 합니다. 급부에 비해 과도하거나 건전성을 해칠 만큼 낮거나 부당차별적이어서는 안 되며 자동차보험에는 별도 공정성 원칙도 적용됩니다.",
+    evidence:"관측 기간·노출량·사고/손해 정의, 대표성·신뢰도, 비용·급부·재무건전성 및 차별 여부를 검토한 문서. 숫자만으로 요율의 적정성을 판정하지 않습니다."},
+  {id:"governance",type:"statute",title:"기초서류 변경·검증·오류통제",article:"보험업법 제128조의2 제1~3항",version:ACT,
+    url:"https://law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000738155",
+    rule:"보험회사는 기초서류 작성·변경 관리기준을 정해 지키고, 검증·오류 수정·감시·책임 체계를 갖추며 기준 제·개정을 금융위원회에 보고해야 합니다.",
+    evidence:"산출방법서 버전·변경승인, 내부/외부 검증기록, 오류 수정과 선임계리사 역할 등 관련 증빙 위치."},
+  {id:"policyholder",type:"statute",title:"약관·산출방법서와 계약자 보호",article:"보험업법 제128조의3 제1항",version:ACT,
+    url:"https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000734888",
+    rule:"기초서류에 위법한 내용 또는 정당한 사유 없는 계약자 권리 축소·의무 확대 등이 포함되면 안 되며 위임된 보호·건전성 기준도 고려해야 합니다.",
+    evidence:"계약조건·급부·면책 및 변경 영향의 법무/상품 검토 기록. 모형은 약관의 유효성이나 지급의무를 판단하지 않습니다."},
+  {id:"reserves",type:"statute",title:"법정 책임준비금과 단순 현재가치의 구분",article:"보험업법 제120조 제1~3항",version:ACT,
+    url:"https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1032889191",
+    rule:"보험회사는 결산 때 보험 종류에 따른 책임준비금·비상위험준비금을 계상하고 각각 기록해야 하며 세부 방식은 하위법령과 기준을 따릅니다.",
+    evidence:"적용 계정·계약 범위, 회계 및 감독 산출 기준 확인. 이 도구의 지급액 현재가치는 법정 적립액이 아닙니다."},
+  {id:"external",type:"conditional",title:"책임준비금 외부 적정성 검증 대상 확인",article:"보험업법 제120조의2 제1~2항",version:ACT,
+    url:"https://law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1015284351",
+    relatedUrl:"https://www.law.go.kr/법령/보험업법시행령/제63조의2",
+    related:"보험업법 시행령 제63조의2 · 대통령령 제36728호 · 시행 2026-10-02",
+    rule:"시행령에서 정하는 보험회사는 독립계리업자 또는 보험요율 산출기관의 책임준비금 적정성 검증이 필요합니다. 시행령이 대상 및 검증 관련 세부 요건을 정합니다.",
+    evidence:"보험 종류·자산규모 등 적용대상 확인과 검증보고서. 대상 여부는 본 앱이 자동 판정하지 않습니다."},
+  {id:"actuary",type:"statute",title:"보험계리 전문인력·독립적 검증",article:"보험업법 제181조, 제184조 제1~3항·제7항",version:ACT,
+    url:"https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031469299",
+    relatedUrl:"https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1027002993",related:"제184조 원문",
+    rule:"보험회사는 계리업무를 담당할 전문인력 또는 위탁체계와 선임계리사를 두어야 합니다. 선임계리사는 검증과 기준 준수 점검을 담당하며 법에서 정한 이해상충 직무를 맡을 수 없습니다.",
+    evidence:"등록된 전문가의 검증·보고 절차와 이해상충 검토 기록. 웹앱 결과는 전문 검증의견서가 아닙니다."},
+  {id:"reporting",type:"regulation",title:"계리가정 보고서 제출 및 적용 시점",article:"보험업감독규정 제6-8조의2, 부칙(제2026-49호) 제2조",version:RULE,
+    url:ruleURL,
+    rule:"보험회사는 재무제표·사업보고서 제출 시 책임준비금 및 지급여력기준금액 등에 적용한 계리가정 보고서도 감독원장에게 제출해야 합니다. 새 규정은 시행일이 속한 회계연도의 결산부터 적용됩니다. 보고서 작성기준은 감독원장이 정합니다.",
+    evidence:"가정별 자료 출처·선정 근거·갱신 주기·검증 기록과 공식 보고서 작성기준 확인. 본 JSON은 공식 제출서식이 아닙니다."},
+  {id:"actuarial-method",type:"method",title:"모형 검토를 위한 추가 자료",article:"일반 검토 권고 (법정 요건 자체 아님)",version:"교육적 모형의 한계",
+    url:null,
+    rule:"동질적인 관측기간 및 노출 기준을 확인하고 발생손해의 완결성·기초통계·독립 검산·스트레스 가정을 검토합니다. 손해 분포·재보험·해지·계약별 현금흐름 등 미반영 요소가 있으면 별도 모형이 필요합니다.",
+    evidence:"데이터 정의, 코호트/관측기간, 재현 가능한 데이터 및 검증 결과, 민감도 해석. 실제 개인 식별자료는 입력하지 않습니다."}
+]);
