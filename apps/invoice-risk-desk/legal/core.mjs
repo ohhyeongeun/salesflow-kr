@@ -68,7 +68,7 @@ export function review(input={}) {
  const add=(id,level,title,detail,sources,group='general')=>findings.push({id,level,title,detail,sources,group});
  if(!inSnapshotRange)add('lawVersion','review','법령 버전 확인',versionConfirmed?'현재 고정된 확인 범위 밖의 기준일입니다. 사용자가 원문에서 동일 기준의 적용을 확인했다고 표시했습니다. 이 도구는 확인 내용이나 개정 여부를 독자적으로 검증하지 못합니다.':'이 기준일은 현재 고정한 법령 검토 시점 범위를 벗어납니다. 행위 당시 시행본과 경과조치 또는 최신 개정본을 대조하세요. 숫자 비교는 별도 확인 전까지 보류합니다.',['scope','fair']);
  if(scope!=='personal')add('scopePersonal','scope','개인채무자보호법 적용범위',scope==='other'?'일반 기업 간 매출채권 등으로 입력되었습니다. 개인금융채권 규칙을 자동 적용하지 않습니다. 법적 정의와 관련 법률을 별도 검토하세요.':'대출·채권과 채권자 및 채무자가 법 제2·3조에 해당하는지 먼저 확인하세요.',['scope'],'personal');
- if(fair!=='yes')add('scopeFair','scope','채권추심법 적용범위','자연인 채무자, 추심자 법적 지위 및 적용범위를 별도 확인하세요. 입력한 피해 정황은 적용범위가 미확정이어도 법률 검토 후보로 표시합니다.',['fair']);
+ if(fair!=='yes')add('scopeFair','scope','채권추심법 적용범위',fair==='no'?'채권추심법 비해당으로 입력되었습니다. 채권추심법 규칙을 자동 적용하지 않으며, 입력한 피해 정황은 다른 관련 법령 기준으로 별도 검토하세요.':'자연인 채무자, 추심자 법적 지위 및 적용범위를 별도 확인하세요. 입력한 피해 정황은 적용범위가 미확정이어도 법률 검토 후보로 표시합니다.',['fair']);
  const answers=Object.fromEntries(QUESTIONS.filter(q=>q.group!=='personal'||scope==='personal').map(q=>[q.id,safeChoice(input.answers?.[q.id],TRI)]));
  for(const q of QUESTIONS){
   if(q.group==='personal'&&scope!=='personal')continue;

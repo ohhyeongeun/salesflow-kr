@@ -30,7 +30,7 @@ function run(){
   const ordered=[...result.findings].sort((a,b)=>['urgent','review','scope','recorded'].indexOf(a.level)-['urgent','review','scope','recorded'].indexOf(b.level));
   for(const x of ordered){
    const card=el('article',undefined,'finding');card.dataset.level=x.level;card.dataset.id=x.id;
-   const h=el('h3',x.title);card.append(el('span',LEVEL_TEXT[x.level],'badge'),h,el('p',x.detail,'muted'),...x.sources.map((id,i)=>{const a=ref(id);a.textContent=(i?' · ':'')+a.textContent;return a;}));$('#findings').append(card);
+   const h=el('h3',x.title);card.append(el('span',LEVEL_TEXT[x.level],'badge'),h,el('p',x.detail,'muted'),...x.sources.flatMap((id,i)=>i?[document.createTextNode(' · '),ref(id)]:[ref(id)]));$('#findings').append(card);
   }
   $('#results').hidden=false;$('#export').disabled=false;$('#pending').textContent='선택한 사실의 검토 결과입니다. 개인별 법률 판단이 아닙니다.';
  }catch(e){$('#error').textContent=e.message;$('#pending').textContent='검토 결과가 없습니다.';}
@@ -41,4 +41,5 @@ $('#clear').addEventListener('click',()=>{form.reset();$('#date').value=initialD
 $('#export').addEventListener('click',()=>{if(!result)return;const a=el('a'),url=URL.createObjectURL(new Blob([exportReview(result)],{type:'application/json;charset=utf-8'}));a.href=url;a.download='kr-debt-review-'+result.date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 try{const t=localStorage.getItem('ohg-theme');if(['light','dark'].includes(t))document.documentElement.dataset.theme=t;}catch{}
 $('#theme').addEventListener('click',()=>{const old=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');const next=old==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('ohg-theme',next);}catch{}});
-scopeUI();invalidate('검토 실행 전입니다.');
+const defaultPending=initialDate>REVIEWED?'검토 실행 전입니다. 기본 기준일('+initialDate+')이 고정 법령 확인일('+REVIEWED+')을 지나 있어 최신 법령을 별도 확인하거나 확인 표시를 선택하기 전까지 숫자 비교가 보류됩니다.':'검토 실행 전입니다.';
+scopeUI();invalidate(defaultPending);

@@ -21,7 +21,7 @@ export const LEGAL_ITEMS=Object.freeze([
     evidence:"적용 계정·계약 범위, 회계 및 감독 산출 기준 확인. 이 도구의 지급액 현재가치는 법정 적립액이 아닙니다."},
   {id:"external",type:"conditional",title:"책임준비금 외부 적정성 검증 대상 확인",article:"보험업법 제120조의2 제1~2항",version:ACT,
     url:"https://law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1015284351",
-    relatedUrl:"https://www.law.go.kr/법령/보험업법시행령/제63조의2",
+    relatedUrl:"https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EB%B3%B4%ED%97%98%EC%97%85%EB%B2%95%EC%8B%9C%ED%96%89%EB%A0%B9/%EC%A0%9C63%EC%A1%B0%EC%9D%982",
     related:"보험업법 시행령 제63조의2 · 대통령령 제36728호 · 시행 2026-10-02",
     rule:"시행령에서 정하는 보험회사는 독립계리업자 또는 보험요율 산출기관의 책임준비금 적정성 검증이 필요합니다. 시행령이 대상 및 검증 관련 세부 요건을 정합니다.",
     evidence:"보험 종류·자산규모 등 적용대상 확인과 검증보고서. 대상 여부는 본 앱이 자동 판정하지 않습니다."},
