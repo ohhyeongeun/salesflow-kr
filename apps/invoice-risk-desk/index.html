@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>매출채권 리스크 데스크 · Invoice Risk Desk</title>
+<meta name="description" content="기업간 매출채권 만기 현황, 발행시점 지연 추정, 시간순 검증. 브라우저 로컬 계산.">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap nav"><a href="https://ohhyeongeun.github.io/">오현근 · 웹앱</a><span>매출채권 리스크 데스크</span><button id="theme" type="button" aria-label="테마 전환">◐</button></div></header>
+<main class="wrap">
+<p class="eyebrow">Salesflow KR · Invoice Risk Desk</p>
+<h1>매출채권 리스크 데스크</h1>
+<p class="lead">실제 CSV로 만기별 미결제 금액을 파악하고, 발행 당시 알 수 있었던 결제 이력만으로 5영업일 초과 지연을 추정합니다.</p>
+<p class="notice">기업 간 거래 관리용, 신용 심사·채권 추심 자동화에 사용하지 마세요. 개인식별정보 없이 거래처 코드만 넣으세요. 완납 기준 단일 원화 인보이스만 지원합니다. 공휴일 달력을 반영하지 않는 월~금 기준입니다. 파일은 브라우저 메모리에서만 계산되며 서버로 전송하지 않습니다.</p>
+<section aria-labelledby="input-title">
+<h2 id="input-title">01 · 데이터 준비</h2>
+<div class="form-grid">
+<label>CSV 파일 (UTF-8 또는 BOM)<input id="file" type="file" accept=".csv,text/csv"></label>
+<label>기준일 (종료일 포함)<input id="asof" type="date" min="1900-01-01" max="2100-12-31"></label>
+<label>불필요 검토 비용 (원/건)<input id="fp" type="number" value="5000" min="0" max="1000000000"></label>
+<label>놓친 검토 비용 (원/건)<input id="fn" type="number" value="20000" min="0" max="1000000000"></label>
+</div>
+<div class="actions"><button class="primary" id="run">분석 실행</button><button id="demo">가상 예제 불러오기</button><button id="sample">CSV 예제 내려받기</button><button id="clear">파일·결과 지우기</button></div>
+<details><summary>필수 CSV 형식과 가정</summary><code>invoice_id,buyer_id,issued,due,amount_krw,paid</code><p>날짜는 YYYY-MM-DD, 금액은 양의 원화 정수입니다. paid는 실제 완납일 (미완납은 빈칸). 중복 ID와 잘못된 날짜를 거절합니다. 부분결제·할인·반품·취소·외화는 지원하지 않습니다. 발행 이후의 미래 행은 기준일 분석에서 제외하고, 기준일 이후 완납은 당시 미완납으로 처리합니다.</p></details>
+<p id="source" class="muted">데이터를 불러오세요.</p><p id="error" role="alert"></p>
+</section>
+<div id="results" hidden>
+<section aria-labelledby="aging-title"><h2 id="aging-title">02 · 기준일 미결제 현황</h2><div id="kpis" class="kpis"></div><div id="buckets"></div><p class="muted">만기 경과는 달력일 기준, 지연 예측 라벨은 평일 기준입니다.</p></section>
+<section aria-labelledby="holdout-title"><h2 id="holdout-title">03 · 발행 시점 추정 검증</h2><div id="holdout"></div><div class="table-wrap"><table id="bins"><caption>후반 30% 기간의 확률 구간별 관측 빈도 (성숙 표본)</caption><thead><tr><th>추정 확률 구간</th><th>건수</th><th>평균 확률</th><th>실제 지연율</th></tr></thead><tbody></tbody></table></div><p class="notice">단순 베타 평활 거래처 과거율(전체 5건 가중), 전체 성숙 이력 20건 미만은 추정 보류. 발행일 이전에 6번째 평일이 지난 이력만 순차 반영하며, 테스트 구간에서도 이전에 성숙한 결과만 반영하는 walk-forward 검증입니다. 비용은 사용자 가정에 의한 분류 오류 비교이며 실현된 회수비용·절감액이 아닙니다.</p></section>
+<section aria-labelledby="detail-title"><div class="section-head"><h2 id="detail-title">04 · 미결제 목록</h2><button id="export">전체 CSV 내보내기</button></div><p class="muted">만기 경과 순 정렬. 확률은 발행 시점의 추정이며 현재 연체 상태와 별개입니다. 안전한 수동 확인을 위한 목록입니다.</p><div class="table-wrap"><table id="detail"><caption id="row-caption"></caption><thead><tr><th>인보이스</th><th>거래처 코드</th><th>만기</th><th>미결제(원)</th><th>경과일</th><th>평일 경과</th><th>발행 당시 추정</th><th>거래처 성숙 이력</th></tr></thead><tbody></tbody></table></div></section>
+</div>
+<footer>독립 구현 · <a href="https://github.com/wagyu09/invoice-delay-prediction">참고 프로젝트</a> (MIT, 코드·데이터 재사용 없음) · <a href="https://github.com/ohhyeongeun/salesflow-kr">소스코드</a></footer>
+</main>
+</body></html>
