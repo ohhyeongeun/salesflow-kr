@@ -5,15 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>매출채권 리스크 데스크 · Invoice Risk Desk</title>
 <meta name="description" content="기업간 매출채권 만기 현황, 발행시점 지연 추정, 시간순 검증. 브라우저 로컬 계산.">
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script type="module" src="./app.mjs?v=2"></script>
 </head>
 <body>
 <header><div class="wrap nav"><a href="https://ohhyeongeun.github.io/">오현근 · 웹앱</a><span>매출채권 리스크 데스크</span><button id="theme" type="button" aria-label="테마 전환">◐</button></div></header>
 <main class="wrap">
 <p class="eyebrow">Salesflow KR · Invoice Risk Desk</p>
 <h1>매출채권 리스크 데스크</h1>
-<p class="lead">실제 CSV로 만기별 미결제 금액을 파악하고, 발행 당시 알 수 있었던 결제 이력만으로 5영업일 초과 지연을 추정합니다.</p>
+<p class="lead">실제 CSV로 만기와 거래처별 미결제 금액을 파악하고, 발행 당시의 거래 이력·금액·결제 조건으로 평일 기준 5일 초과 지연을 추정합니다. 여러 모델의 시간순 검증 결과를 비교하세요.</p>
 <p class="notice">기업 간 거래 관리용, 신용 심사·채권 추심 자동화에 사용하지 마세요. 개인식별정보 없이 거래처 코드만 넣으세요. 완납 기준 단일 원화 인보이스만 지원합니다. 공휴일 달력을 반영하지 않는 월~금 기준입니다. 파일은 브라우저 메모리에서만 계산되며 서버로 전송하지 않습니다.</p>
 <section aria-labelledby="input-title">
 <h2 id="input-title">01 · 데이터 준비</h2>
@@ -28,9 +28,25 @@
 <p id="source" class="muted">데이터를 불러오세요.</p><p id="error" role="alert"></p>
 </section>
 <div id="results" hidden>
-<section aria-labelledby="aging-title"><h2 id="aging-title">02 · 기준일 미결제 현황</h2><div id="kpis" class="kpis"></div><div id="buckets"></div><p class="muted">만기 경과는 달력일 기준, 지연 예측 라벨은 평일 기준입니다.</p></section>
-<section aria-labelledby="holdout-title"><h2 id="holdout-title">03 · 발행 시점 추정 검증</h2><div id="holdout"></div><div class="table-wrap"><table id="bins"><caption>후반 30% 기간의 확률 구간별 관측 빈도 (성숙 표본)</caption><thead><tr><th>추정 확률 구간</th><th>건수</th><th>평균 확률</th><th>실제 지연율</th></tr></thead><tbody></tbody></table></div><p class="notice">단순 베타 평활 거래처 과거율(전체 5건 가중), 전체 성숙 이력 20건 미만은 추정 보류. 발행일 이전에 6번째 평일이 지난 이력만 순차 반영하며, 테스트 구간에서도 이전에 성숙한 결과만 반영하는 walk-forward 검증입니다. 비용은 사용자 가정에 의한 분류 오류 비교이며 실현된 회수비용·절감액이 아닙니다.</p></section>
-<section aria-labelledby="detail-title"><div class="section-head"><h2 id="detail-title">04 · 미결제 목록</h2><button id="export">전체 CSV 내보내기</button></div><p class="muted">만기 경과 순 정렬. 확률은 발행 시점의 추정이며 현재 연체 상태와 별개입니다. 안전한 수동 확인을 위한 목록입니다.</p><div class="table-wrap"><table id="detail"><caption id="row-caption"></caption><thead><tr><th>인보이스</th><th>거래처 코드</th><th>만기</th><th>미결제(원)</th><th>경과일</th><th>평일 경과</th><th>발행 당시 추정</th><th>거래처 성숙 이력</th></tr></thead><tbody></tbody></table></div></section>
+<section aria-labelledby="aging-title"><h2 id="aging-title">02 · 기준일 미결제 현황</h2><div id="kpis" class="kpis"></div><div id="buckets"></div><p class="muted">만기 경과는 달력일 기준, 지연 예측 라벨은 평일 기준입니다.</p>
+<h3>거래처별 미결제 집중도</h3><p id="concentration" class="muted"></p><div class="table-wrap" tabindex="0"><table id="buyers"><caption>미결제 잔액 상위 10개 거래처 (신용등급 아님)</caption><thead><tr><th>거래처 코드</th><th>건수</th><th>미결제(원)</th><th>만기경과(원)</th><th>6평일 이상(원)</th><th>전체 잔액 비중</th></tr></thead><tbody></tbody></table></div></section>
+<section aria-labelledby="holdout-title"><h2 id="holdout-title">03 · 발행 시점 추정 검증</h2>
+<div id="holdout"></div>
+<div id="comparison" hidden>
+<h3>동일 표본 기준 모델 비교</h3><p id="train-info" class="muted"></p>
+<div class="table-wrap" tabindex="0"><table id="models"><caption>시간순 후반 평가 표본 · 예측 확률 임계값은 비용 비율로 고정</caption><thead><tr><th>모형</th><th>Brier ↓</th><th>ROC AUC ↑</th><th>정밀도</th><th>재현율</th><th>검토 건수</th><th>가정 오류 비용</th></tr></thead><tbody></tbody></table></div>
+<p id="compare-note" class="muted"></p><p class="notice">Brier는 확률 예측 오차, ROC AUC는 순위 구분력입니다. AUC가 높더라도 확률 오차나 오류 비용은 더 클 수 있습니다. 모델을 자동 선택하지 않으며 기본 확인 신호는 기존 거래처 평활율을 사용합니다. 반복 거래처와 작은 표본 때문에 검증 결과를 실제 성능 보장으로 볼 수 없습니다.</p>
+<details><summary>임계값별 비용 민감도 (평가 표본을 이용한 진단용)</summary><p class="muted">임계값 변경 시 동일 표본의 가정 오류 비용을 비교합니다. 이 표에서 임계값을 선택하거나 성능을 최적화하면 별도의 미사용 평가 기간으로 다시 검증해야 합니다.</p><div class="table-wrap" tabindex="0"><table id="sensitivity"><caption>사전 고정 10~90% 임계값별 오류 비용</caption><thead></thead><tbody></tbody></table></div></details>
+<details id="coefficients" hidden><summary>고정 로지스틱 모형 설명과 계수</summary><p id="coefficient-info" class="muted"></p><div class="table-wrap" tabindex="0"><table id="weights"><caption>훈련 표준화 값 기준 로그오즈 계수 (인과관계 아님)</caption><thead><tr><th>발행 당시 입력 변수</th><th>계수</th></tr></thead><tbody></tbody></table></div></details>
+</div>
+<div class="table-wrap" id="calibration-wrap" tabindex="0"><table id="bins"><caption>거래처 평활율 확률 구간별 관측 빈도 · 후반 성숙 표본</caption><thead><tr><th>추정 확률 구간</th><th>건수</th><th>평균 확률</th><th>실제 지연율</th></tr></thead><tbody></tbody></table></div><p class="notice">평활율은 전체 성숙 이력 20건 미만이면 보류합니다. 로지스틱은 앞 70% 발행일 중 분할일 이전에 성숙한 충분한 표본으로만 적합하고 계수 및 표준화 값을 고정합니다. 모든 입력은 발행일 전까지 확정된 정보만 사용합니다. 후반 데이터에서도 앞서 성숙한 이력만 피처에 반영하며 계수는 갱신하지 않습니다. 비용은 사용자 가정에 의한 분류 오류 비교이며 실제 회수비용·절감액이 아닙니다.</p></section>
+<section aria-labelledby="detail-title"><div class="section-head"><h2 id="detail-title">04 · 미결제 확인 작업목록</h2><div class="actions compact"><button id="export">현재 필터 CSV</button><button id="export-all">전체 CSV</button></div></div><p class="muted">실제 만기 경과와 별개의 발행 시점 추정치입니다. 새 모형(연구용)은 분할 이후 발행건 및 충분한 평가 표본에서만 표시합니다. 이 도구는 수동 확인을 지원하며 연락·추심·신용 조치를 자동화하지 않습니다.</p>
+<div class="filter-grid">
+<label>잔액 상태<select id="queue-mode"><option value="all">전체 미결제</option><option value="overdue">만기 경과</option><option value="late6">6평일 이상 경과</option><option value="notdue">미도래 또는 만기 당일</option><option value="signal">기존 추정치가 비용 임계값 이상 (확인 후보)</option></select></label>
+<label>거래처 코드 검색<input id="buyer-filter" type="search" placeholder="거래처 코드 일부"></label>
+<label>정렬<select id="queue-sort"><option value="days">경과일 많은 순</option><option value="amount">미결제 금액 큰 순</option><option value="estimate">기존 발행 추정치 높은 순</option></select></label>
+</div><p id="queue-summary" class="muted" aria-live="polite"></p>
+<div class="table-wrap" tabindex="0"><table id="detail"><caption id="row-caption"></caption><thead><tr><th>인보이스</th><th>거래처 코드</th><th>만기</th><th>미결제(원)</th><th>경과일</th><th>평일 경과</th><th>거래처 추정</th><th>로지스틱 (연구용)</th><th>성숙 이력</th><th>발행 당시 과거 잔액(원)</th></tr></thead><tbody></tbody></table></div></section>
 </div>
 <footer>독립 구현 · <a href="https://github.com/wagyu09/invoice-delay-prediction">참고 프로젝트</a> (MIT, 코드·데이터 재사용 없음) · <a href="https://github.com/ohhyeongeun/salesflow-kr">소스코드</a></footer>
 </main>

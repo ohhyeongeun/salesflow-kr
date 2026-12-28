@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {date,iso,weekdayHorizon,weekdaysLate,parseCSV,loadInvoices,status,matureLabel,issueScores,aging,evaluate,exportAging,demoCSV} from "./core.mjs";
+import {date,iso,weekdayHorizon,weekdaysLate,parseCSV,loadInvoices,status,matureLabel,issueScores,aging,evaluate,exportAging,demoCSV,fitLogistic,logisticProbability,compareModels,modelMetrics,rocAuc,buyerExposure,manualQueue} from "./core.mjs";
 const head="invoice_id,buyer_id,issued,due,amount_krw,paid\n";
 const row=(id,buyer,issued,due,amount,paid="")=>[id,buyer,issued,due,amount,paid].join(",");
 test("valid leap dates, invalid calendar dates",()=>{assert.equal(iso(date("2024-02-29")),"2024-02-29");assert.throws(()=>date("2025-02-29"));assert.throws(()=>date("2025-2-3"));});
@@ -18,3 +18,73 @@ test("holdout cost arithmetic and calibration counts",()=>{const t=date("2025-12
 test("reject invalid costs and insufficient evaluation",()=>{const inv=loadInvoices(head+row("a","z","2025-01-01","2025-01-03",10)),t=date("2025-02-01"),s=issueScores(inv,t);assert.equal(evaluate(s,t,0,1).insufficient,true);assert.throws(()=>evaluate(s,t,0,0));assert.throws(()=>evaluate(s,t,-1,2));});
 test("CSV export neutralizes spreadsheet formula prefix",()=>{const inv=loadInvoices(head+row("=1+2","@x","2025-01-01","2025-01-03",10)),t=date("2025-02-01");const x=exportAging(aging(issueScores(inv,t),t).rows);assert.ok(x.includes('"\'=1+2"'));assert.ok(x.includes('"\'@x"'));});
 test("synthetic demo deterministic",()=>assert.equal(demoCSV(),demoCSV()));
+
+
+test("point-in-time balance excludes same-day invoices and same-day payments",()=>{
+  const x=loadInvoices(head+[
+    row("a","b","2025-01-01","2025-01-10",1000,"2025-01-05"),
+    row("c","b","2025-01-05","2025-01-20",2000),
+    row("d","b","2025-01-05","2025-01-20",3000),
+    row("e","b","2025-01-06","2025-01-20",1000)
+  ].join("\n")), s=issueScores(x,date("2025-02-01"));
+  assert.deepEqual(s.map(r=>r.balance),[0,1000,1000,5000]);
+  assert.equal(s[1].features[5],Math.log1p(1000));
+});
+test("all feature values ignore future payment mutation after issue date",()=>{
+  const x=loadInvoices(demoCSV()),t=date("2025-08-01");
+  const changed=x.map(r=>r.paid!==null&&r.paid>=t?{...r,paid:null}:r);
+  const a=issueScores(x,t),b=issueScores(changed,t);
+  assert.deepEqual(a.map(r=>r.features),b.map(r=>r.features));
+});
+test("recent history bounded and no same-day matured labels used",()=>{
+  const hist=Array.from({length:25},(_,i)=>row("a"+i,"z","2025-01-01","2025-01-03",100,i%2?"2025-01-03":""));
+  const x=loadInvoices(head+[...hist,row("b","z","2025-01-13","2025-02-01",100),row("c","z","2025-01-14","2025-02-01",100)].join("\n"));
+  const s=issueScores(x,date("2025-02-28"));assert.equal(s.find(r=>r.id==="b").buyerN,0);assert.equal(s.find(r=>r.id==="c").buyerN,25);assert.ok(s.every(r=>r.recent>=0&&r.recent<=1));
+});
+test("low sample and class support abstain, constant features stay finite",()=>{
+  const x=loadInvoices(demoCSV()),sc=issueScores(x,date("2025-12-31")).filter(r=>r.prob!==null);
+  assert.equal(fitLogistic(sc.slice(0,10)).ready,false);
+  assert.equal(fitLogistic(sc.map(r=>({...r,paid:null}))).ready,false);
+  const model=fitLogistic(sc.map(r=>({...r,features:Array(7).fill(1)})));
+  assert.equal(model.ready,true);assert.ok(model.weight.every(Number.isFinite));assert.ok(Number.isFinite(model.bias));assert.ok(logisticProbability(model,Array(7).fill(1))>0);
+});
+test("frozen fit excludes same-day and future outcomes, holdout output only",()=>{
+  const t=date("2025-12-31"),x=loadInvoices(demoCSV()),sc=issueScores(x,t),c=compareModels(sc,t,5000,20000);
+  assert.equal(c.model.n,sc.filter(r=>r.issued<c.base.cutoff&&r.maturity<c.base.cutoff&&r.prob!==null).length);
+  assert.equal(c.model.ready,true);
+  const modified=x.map(r=>r.maturity>=c.base.cutoff?{...r,paid:null}:r);
+  const c2=compareModels(issueScores(modified,t),t,5000,20000);
+  assert.deepEqual(c.model,c2.model);
+  assert.ok(c.scored.filter(r=>r.issued<c.base.cutoff).every(r=>r.logistic===null));
+  assert.ok(c.scored.filter(r=>r.issued>=c.base.cutoff&&r.prob!==null).every(r=>r.logistic>0&&r.logistic<1));
+  assert.equal(c.metrics[0].n,c.metrics[2].n);
+  assert.deepEqual(c,compareModels(sc,t,5000,20000));
+});
+test("ROC AUC ties, positive/negative extremes and undefined class",()=>{
+  assert.equal(rocAuc([{p:.2,y:0},{p:.9,y:1}]),1);
+  assert.equal(rocAuc([{p:.9,y:0},{p:.2,y:1}]),0);
+  assert.equal(rocAuc([{p:.5,y:0},{p:.5,y:1}]),.5);
+  assert.equal(rocAuc([{p:.5,y:1}]),null);
+});
+test("cost threshold sensitivity and no holdout training",()=>{
+  const t=date("2025-12-31"),c=compareModels(issueScores(loadInvoices(demoCSV()),t),t,5000,20000);
+  assert.equal(c.costGrid.length,9);assert.deepEqual(c.metrics.map(x=>x.cost),[135000,110000,275000]);
+  assert.equal(c.metrics[1].precision,13/19);assert.equal(c.metrics[1].recall,13/17);
+  assert.equal(c.costGrid.find(r=>r.threshold===.2).metrics[2].cost,c.metrics[2].cost);
+  assert.ok(c.metrics[2].auc>c.metrics[1].auc);assert.ok(c.metrics[2].brier>c.metrics[1].brier);
+  assert.equal(modelMetrics([{p:.1,y:1}],.5,1,2).precision,null);
+});
+test("buyer concentration sums actual as-of rows and supports filters",()=>{
+  const t=date("2025-12-31"),c=compareModels(issueScores(loadInvoices(demoCSV()),t),t,5000,20000), a=aging(c.scored,t),b=buyerExposure(a.rows);
+  assert.equal(b.total,a.total);assert.equal(b.buyers.reduce((s,r)=>s+r.overdue,0),a.overdue);assert.ok(b.top3Share>=0&&b.top3Share<=1);
+  const selected=manualQueue(a.rows,{mode:"overdue",sort:"amount"});
+  assert.ok(selected.every(x=>x.days>0));assert.ok(selected.every((x,i)=>i===0||selected[i-1].amount>=x.amount));
+  assert.equal(manualQueue(a.rows,{buyer:"impossible"}).length,0);
+  const signal=manualQueue(a.rows,{mode:"signal",threshold:.2});assert.ok(signal.every(x=>x.prob!==null&&x.prob>=.2));
+  assert.equal(manualQueue(a.rows,{mode:"late6"}).length,a.rows.filter(x=>x.lateWeekdays>=6).length);
+  assert.equal(parseCSV(exportAging(selected)).length,selected.length+1);
+});
+test("small data comparator remains safely insufficient",()=>{
+  const t=date("2025-02-01"),x=loadInvoices(head+row("a","b","2025-01-01","2025-01-03",100));const c=compareModels(issueScores(x,t),t,5000,20000);
+  assert.equal(c.model.ready,false);assert.equal(c.insufficient,true);assert.ok(c.scored.every(r=>r.logistic===null));
+});
