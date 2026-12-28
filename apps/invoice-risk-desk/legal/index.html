@@ -17,7 +17,7 @@
 <label>채권추심법 제2조의 적용 주체·채무자 확인<select name="fair"><option value="unknown">미확인</option><option value="yes">해당 확인</option><option value="no">비해당으로 확인</option></select></label>
 <label>이율 비교에 적용되는 현행 규정<select name="rateScope" id="rateScope"><option value="unknown">미확인</option><option value="interest">이자제한법 적용·계약일 확인</option><option value="lender">대부업법 제8조 적용·계약일 확인</option><option value="other">다른/미확정 규정 (직접 전문 검토)</option></select></label>
 <label>전문 검토로 산정한 연 이율(%, 선택)<input name="rate" type="number" min="0" max="10000" step="any" placeholder="예: 21.5"></label>
-</div><p class="muted">이율은 사용자가 검증한 값만 비교합니다. 선이자·수수료·원금·연체이자와 적용일을 자동 산정하지 않습니다.</p></section>
+</div><label class="checkline"><input type="checkbox" name="versionConfirmed"> 기준일이 고정된 법령 확인 범위(2026-10-02~2026-12-28)를 벗어나는 경우에도, 행위 당시 공식 원문에서 같은 숫자 기준과 적용 여부를 확인했습니다.</label><p class="muted">이율은 사용자가 검증한 값만 비교합니다. 선이자·수수료·원금·연체이자와 적용일을 자동 산정하지 않습니다.</p></section>
 <section><h2>02 · 공통 사실관계 확인</h2><p class="muted">정황이 있는지 선택하세요. 증명자료를 이곳에 업로드하지 마세요. 미확인은 미확인으로 남깁니다.</p><div class="question-grid" id="general"></div></section>
 <section id="personal-section" hidden><h2>03 · 개인금융채권 전용 쟁점</h2><p class="muted">제14~18조 및 관련 시행령 등. 해당 적용 여부 및 예외를 법률 담당자가 검토해야 합니다.</p><div class="question-grid" id="personal"></div>
 <div class="count-panel"><h3>과거 연락 기록 (회고적 점검)</h3><label>확인 대상 7일간 동일 채권의 법정 산입 횟수<input name="count" type="number" min="0" max="100000" step="1" placeholder="미확인 시 빈칸"></label><label class="checkline"><input type="checkbox" name="countVerified"> 시행령에 따른 분류와 동일 채권 추심자 합산을 전문가가 확인한 값입니다.</label><p class="muted">횟수만 비교하며 예외의 적용, 남은 연락 가능 횟수, 향후 연락 일정을 계산하지 않습니다.</p></div></section>

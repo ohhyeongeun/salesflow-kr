@@ -22,9 +22,9 @@ function run(){
  invalidate('검토 중');
  const f=new FormData(form);
  try{
-  result=review({date:f.get('date'),scope:f.get('scope'),fair:f.get('fair'),rateScope:f.get('rateScope'),rate:f.get('rate'),count:f.get('count'),countVerified:f.get('countVerified')==='on',answers:Object.fromEntries(QUESTIONS.map(q=>[q.id,f.get(q.id)]))});
+  result=review({date:f.get('date'),versionConfirmed:f.get('versionConfirmed')==='on',scope:f.get('scope'),fair:f.get('fair'),rateScope:f.get('rateScope'),rate:f.get('rate'),count:f.get('count'),countVerified:f.get('countVerified')==='on',answers:Object.fromEntries(QUESTIONS.map(q=>[q.id,f.get(q.id)]))});
   result.source=example?(exampleEdited?'synthetic-example-edited':'synthetic-example'):'user-selected-anonymous-facts';
-  $('#snapshot').textContent=(example?(exampleEdited?'수정된 가상 사례 · 실제 사건 아님':'가상 사례 · 실제 사건 아님'):'사용자 선택 사실 · 익명')+' · 기준일 '+result.date+' · 법령 확인일 '+REVIEWED;
+  $('#snapshot').textContent=(example?(exampleEdited?'수정된 가상 사례 · 실제 사건 아님':'가상 사례 · 실제 사건 아님'):'사용자 선택 사실 · 익명')+' · 기준일 '+result.date+' · 법령 확인일 '+REVIEWED+(result.versionConfirmed?' · 적용 판본 사용자 확인 표시':'');
   for(const [key,count] of Object.entries(result.totals)){const box=el('div',undefined,'metric');box.append(el('span',LEVEL_TEXT[key]),el('strong',String(count)));$('#totals').append(box);}
   $('#conclusion').textContent=result.conclusion+' '+result.caveat;
   const ordered=[...result.findings].sort((a,b)=>['urgent','review','scope','recorded'].indexOf(a.level)-['urgent','review','scope','recorded'].indexOf(b.level));

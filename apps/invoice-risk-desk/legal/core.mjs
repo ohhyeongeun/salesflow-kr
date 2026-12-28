@@ -61,10 +61,12 @@ export function review(input={}) {
  const date=input.date;
  if(!validDate(date)) throw Error('검토 기준일을 올바르게 입력하세요.');
  const scope=safeChoice(input.scope,SCOPE),fair=safeChoice(input.fair,FAIR),rateScope=safeChoice(input.rateScope,RATE);
- const versionAligned=date>='2026-10-02'&&date<=REVIEWED;
+ const inSnapshotRange=date>='2026-10-02'&&date<=REVIEWED;
+ const versionConfirmed=input.versionConfirmed===true;
+ const versionAligned=inSnapshotRange||versionConfirmed;
  const findings=[];
  const add=(id,level,title,detail,sources,group='general')=>findings.push({id,level,title,detail,sources,group});
- if(!versionAligned)add('lawVersion','review','법령 버전 확인','이 기준일은 현재 고정한 법령 검토 시점 범위를 벗어납니다. 행위 당시 시행본과 경과조치 또는 최신 개정본을 대조하세요.',['scope','fair']);
+ if(!inSnapshotRange)add('lawVersion','review','법령 버전 확인',versionConfirmed?'현재 고정된 확인 범위 밖의 기준일입니다. 사용자가 원문에서 동일 기준의 적용을 확인했다고 표시했습니다. 이 도구는 확인 내용이나 개정 여부를 독자적으로 검증하지 못합니다.':'이 기준일은 현재 고정한 법령 검토 시점 범위를 벗어납니다. 행위 당시 시행본과 경과조치 또는 최신 개정본을 대조하세요. 숫자 비교는 별도 확인 전까지 보류합니다.',['scope','fair']);
  if(scope!=='personal')add('scopePersonal','scope','개인채무자보호법 적용범위',scope==='other'?'일반 기업 간 매출채권 등으로 입력되었습니다. 개인금융채권 규칙을 자동 적용하지 않습니다. 법적 정의와 관련 법률을 별도 검토하세요.':'대출·채권과 채권자 및 채무자가 법 제2·3조에 해당하는지 먼저 확인하세요.',['scope'],'personal');
  if(fair!=='yes')add('scopeFair','scope','채권추심법 적용범위','자연인 채무자, 추심자 법적 지위 및 적용범위를 별도 확인하세요. 입력한 피해 정황은 적용범위가 미확정이어도 법률 검토 후보로 표시합니다.',['fair']);
  const answers=Object.fromEntries(QUESTIONS.filter(q=>q.group!=='personal'||scope==='personal').map(q=>[q.id,safeChoice(input.answers?.[q.id],TRI)]));
@@ -98,7 +100,7 @@ export function review(input={}) {
   else add('rate','recorded','입력 연 이율 기준 비교','20% 이하로 입력되었지만 수수료·연체이자·계약일·예외와 구체적 법률 적용에 따라 달라집니다. 적법성 또는 청구액을 확인하지 않습니다.',refs);
  }else add('rate','review','이자율 적용 범위 미확정','등록 금융회사·대부업, 불법사금융, 일반 금전대차 등 적용 법률이 다릅니다. 이자 포함 항목과 계약 당시 법령을 별도 확인합니다.',['interest','interestCap','lender','lenderCap']);
  const totals=Object.fromEntries(Object.keys(LEVEL_TEXT).map(key=>[key,findings.filter(f=>f.level===key).length]));
- return {schema:'kr-debt-review:v1',reviewed:REVIEWED,date,versionAligned,scope,fair,rateScope,rate,count,countVerified,answers,totals,findings,
+ return {schema:'kr-debt-review:v1',reviewed:REVIEWED,date,versionAligned,inSnapshotRange,versionConfirmed,scope,fair,rateScope,rate,count,countVerified,answers,totals,findings,
   conclusion:totals.urgent>0?'중지·전문 검토를 우선할 정황이 있습니다.':totals.review+totals.scope>0?'확인되지 않은 사실 또는 적용범위가 남아 있습니다.':'입력 항목에 표시된 정황이 없더라도 추심 가능·적법 판정은 할 수 없습니다.',
   caveat:'선택한 사실에 기초한 이슈 목록입니다. 법률 자문, 위법 판정, 적법 인증 또는 연락·추심·신용조치의 승인 아닙니다. 원문·행위 당시 법령 및 전문가 검토가 필요합니다.'};
 }
