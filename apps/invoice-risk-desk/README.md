@@ -41,3 +41,17 @@ On 2026-12-28 the linked [Streamlit dashboard](https://invoice-delay-dashboard-2
 The same deterministic synthetic demo gives 75 eligible training rows including 15 delayed, and 44 evaluation rows from 8 buyers (17 delayed). At the default cost ratio, global/buyer/logistic Brier values are 0.2511/0.1939/0.2872; ROC AUC is 0.3987/0.7048/0.8039; hypothetical error costs are 135,000/110,000/275,000 KRW. **The richer logistic model has higher AUC but worse Brier and assumed error cost than the easier buyer baseline** on this toy dataset; it is not promoted by default. This deliberately does not claim improvement from model complexity. The app surfaces the sample size and tradeoff and requires real independent business validation. It is not a lending suitability score.
 
 Verification: 24/24 Node tests, including same-day payment/issuance exclusion, immutable fit under alteration of all labels matured at/after cutoff, frozen feature normalization, constant feature finiteness, AUC ties, cost sensitivity, sample insufficiency, buyer concentration and CSV filter/export arithmetic. A 50,000-row generated core stress test completed in about 0.9 seconds in the verification environment (not a browser performance guarantee). Interactive browser tests at desktop 1440px and mobile 390/320px checked real CSV upload with known 3,000→2,000 KRW historical balance, model comparison, filter/sort, both downloads, invalid CSV, dark mode, no overflow or third-party requests.
+
+## v3 review: applied analysis and export provenance
+
+The applied date, cost assumptions, source type (synthetic example vs user CSV) and threshold stay visible with results. Changing date/cost disables **all** result exports until the applied controls match or the calculation is rerun; filtering does not override the guard. An invalid replacement upload or clear removes the old result. CSV retains the 11-column schema, UTF-8 BOM and formula escaping, with dated source/scope filenames. The companion audit JSON records the applied analysis inputs, filter, row counts, monetary totals and rule, not the uploaded filename or full invoice data. Download both together for traceability; the JSON export reflects the current filter, not a historical log. It does not authenticate the source or prove an extract is complete.
+
+Use Excel's Data → From Text/CSV import and set invoice_id and buyer_id columns to Text before loading. BOM helps detect UTF-8 but does not prevent automatic numeric conversion. The optional issue-time review signal excludes already observed 6+ weekday late unpaid amounts; the observed status filter includes all such amounts, whether the model scored them or not. The estimate is not the forward conditional probability given current unpaid status.
+
+Validation: 26 Node tests; browser smoke check using synthetic Korean CSV, historical ₩3,000→₩2,000 balance, 20%→50% threshold, stale-control/filter guard, dated CSV and JSON contents, example/user switch, invalid upload and clear, 1440/390/320 widths, no external calls or runtime errors. Reproduce optionally (Python Playwright with installed Chromium):
+```sh
+python -m http.server 8765
+# in another terminal; optionally set CHROMIUM_EXECUTABLE to a compatible browser binary
+python apps/invoice-risk-desk/browser-check.py
+```
+This does not establish business-data quality, real model accuracy or actual Excel behavior.
