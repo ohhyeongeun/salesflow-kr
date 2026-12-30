@@ -88,3 +88,21 @@ test("small data comparator remains safely insufficient",()=>{
   const t=date("2025-02-01"),x=loadInvoices(head+row("a","b","2025-01-01","2025-01-03",100));const c=compareModels(issueScores(x,t),t,5000,20000);
   assert.equal(c.model.ready,false);assert.equal(c.insufficient,true);assert.ok(c.scored.every(r=>r.logistic===null));
 });
+test("observed mature unpaid and pre-maturity issue-time signal are disjoint",()=>{
+  const rows=[
+    {id:"OLD-HIGH",buyer:"b",days:18,lateWeekdays:12,amount:1000,prob:.70},
+    {id:"OLD-LOW",buyer:"b",days:14,lateWeekdays:10,amount:1000,prob:.10},
+    {id:"DAY5",buyer:"b",days:7,lateWeekdays:5,amount:1000,prob:.20},
+    {id:"NOT-DUE",buyer:"b",days:0,lateWeekdays:0,amount:1000,prob:.70},
+    {id:"ABSTAIN",buyer:"b",days:0,lateWeekdays:0,amount:1000,prob:null}];
+  assert.deepEqual(manualQueue(rows,{mode:"late6",threshold:.2}).map(x=>x.id),["OLD-HIGH","OLD-LOW"]);
+  assert.deepEqual(manualQueue(rows,{mode:"signal",threshold:.2}).map(x=>x.id),["DAY5","NOT-DUE"]);
+  assert.equal(weekdaysLate(date("2025-12-19"),date("2025-12-26")),5);
+  assert.equal(weekdaysLate(date("2025-12-19"),date("2025-12-29")),6);
+});
+test("UTF-8 BOM export preserves Korean and padded invoice IDs",()=>{
+  const x=loadInvoices(head+[row("000123","사업체-한글","2025-01-01","2025-01-03",1000),row("000124","사업체-한글","2025-01-01","2025-01-04",2000)].join("\n"));
+  const t=date("2025-01-31"),a=aging(issueScores(x,t),t),csv=exportAging(a.rows);
+  assert.equal(a.total,3000);assert.equal(csv.charCodeAt(0),0xFEFF);
+  const rows=parseCSV(csv).slice(1);assert.deepEqual(rows.map(r=>r.slice(0,2)).sort(),[["000123","사업체-한글"],["000124","사업체-한글"]]);
+});

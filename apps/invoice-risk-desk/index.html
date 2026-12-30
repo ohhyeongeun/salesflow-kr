@@ -6,7 +6,7 @@
 <title>매출채권 리스크 데스크 · Invoice Risk Desk</title>
 <meta name="description" content="기업간 매출채권 만기 현황, 발행시점 지연 추정, 시간순 검증. 브라우저 로컬 계산.">
 <link rel="stylesheet" href="./style.css?v=2">
-<script type="module" src="./app.mjs?v=2"></script>
+<script type="module" src="./app.mjs?v=3"></script>
 </head>
 <body>
 <header><div class="wrap nav"><a href="https://ohhyeongeun.github.io/">오현근 · 웹앱</a><span>매출채권 리스크 데스크</span><button id="theme" type="button" aria-label="테마 전환">◐</button></div></header>
@@ -31,10 +31,12 @@
 <label>놓친 검토 비용 (원/건)<input id="fn" type="number" value="20000" min="0" max="1000000000"></label>
 </div>
 <div class="actions"><button class="primary" id="run">분석 실행</button><button id="demo">가상 예제 불러오기</button><button id="sample">CSV 예제 내려받기</button><button id="clear">파일·결과 지우기</button></div>
-<details><summary>필수 CSV 형식과 가정</summary><code>invoice_id,buyer_id,issued,due,amount_krw,paid</code><p>날짜는 YYYY-MM-DD, 금액은 양의 원화 정수입니다. paid는 실제 완납일 (미완납은 빈칸). 중복 ID와 잘못된 날짜를 거절합니다. 부분결제·할인·반품·취소·외화는 지원하지 않습니다. 발행 이후의 미래 행은 기준일 분석에서 제외하고, 기준일 이후 완납은 당시 미완납으로 처리합니다.</p></details>
+<details><summary>필수 CSV 형식과 가정</summary><code>invoice_id,buyer_id,issued,due,amount_krw,paid</code><p>날짜는 YYYY-MM-DD, 금액은 양의 원화 정수입니다. paid는 실제 완납일 (미완납은 빈칸). 중복 ID와 잘못된 날짜를 거절합니다. 부분결제·할인·반품·취소·외화는 지원하지 않습니다. 발행 이후의 미래 행은 기준일 분석에서 제외하고, 기준일 이후 완납은 당시 미완납으로 처리합니다.</p><p>Excel에서 CSV를 열 때 데이터 → 텍스트/CSV에서 가져오기를 사용하고 invoice_id, buyer_id 열을 텍스트로 지정하세요. UTF-8 BOM만으로는 앞자리 0이 보존되지 않을 수 있습니다.</p></details>
 <p id="source" class="muted">데이터를 불러오세요.</p><p id="error" role="alert"></p>
 </section>
+<p id="stale" class="notice" role="status" hidden>입력 기준이 변경됐습니다. 아래는 이전 분석입니다. 다시 분석하기 전에는 내보낼 수 없습니다.</p>
 <div id="results" hidden>
+<p id="applied" class="notice"></p>
 <section aria-labelledby="aging-title"><h2 id="aging-title">02 · 기준일 미결제 현황</h2><div id="kpis" class="kpis"></div><div id="buckets"></div><p class="muted">만기 경과는 달력일 기준, 지연 예측 라벨은 평일 기준입니다.</p>
 <h3>거래처별 미결제 집중도</h3><p id="concentration" class="muted"></p><div class="table-wrap" tabindex="0"><table id="buyers"><caption>미결제 잔액 상위 10개 거래처 (신용등급 아님)</caption><thead><tr><th>거래처 코드</th><th>건수</th><th>미결제(원)</th><th>만기경과(원)</th><th>6평일 이상(원)</th><th>전체 잔액 비중</th></tr></thead><tbody></tbody></table></div></section>
 <section aria-labelledby="holdout-title"><h2 id="holdout-title">03 · 발행 시점 추정 검증</h2>
@@ -47,9 +49,9 @@
 <details id="coefficients" hidden><summary>고정 로지스틱 모형 설명과 계수</summary><p id="coefficient-info" class="muted"></p><div class="table-wrap" tabindex="0"><table id="weights"><caption>훈련 표준화 값 기준 로그오즈 계수 (인과관계 아님)</caption><thead><tr><th>발행 당시 입력 변수</th><th>계수</th></tr></thead><tbody></tbody></table></div></details>
 </div>
 <div class="table-wrap" id="calibration-wrap" tabindex="0"><table id="bins"><caption>거래처 평활율 확률 구간별 관측 빈도 · 후반 성숙 표본</caption><thead><tr><th>추정 확률 구간</th><th>건수</th><th>평균 확률</th><th>실제 지연율</th></tr></thead><tbody></tbody></table></div><p class="notice">평활율은 전체 성숙 이력 20건 미만이면 보류합니다. 로지스틱은 앞 70% 발행일 중 분할일 이전에 성숙한 충분한 표본으로만 적합하고 계수 및 표준화 값을 고정합니다. 모든 입력은 발행일 전까지 확정된 정보만 사용합니다. 후반 데이터에서도 앞서 성숙한 이력만 피처에 반영하며 계수는 갱신하지 않습니다. 비용은 사용자 가정에 의한 분류 오류 비교이며 실제 회수비용·절감액이 아닙니다.</p></section>
-<section aria-labelledby="detail-title"><div class="section-head"><h2 id="detail-title">04 · 미결제 확인 작업목록</h2><div class="actions compact"><button id="export">현재 필터 CSV</button><button id="export-all">전체 CSV</button></div></div><p class="muted">실제 만기 경과와 별개의 발행 시점 추정치입니다. 새 모형(연구용)은 분할 이후 발행건 및 충분한 평가 표본에서만 표시합니다. 이 도구는 수동 확인을 지원하며 연락·추심·신용 조치를 자동화하지 않습니다.</p>
+<section aria-labelledby="detail-title"><div class="section-head"><h2 id="detail-title">04 · 미결제 확인 작업목록</h2><div class="actions compact"><button id="export">현재 필터 CSV</button><button id="export-all">전체 CSV</button><button id="export-audit">분석 기준 JSON</button></div></div><p class="muted">관측된 6평일 이상 경과와 아직 6평일 미만인 발행 시점 확인 신호를 구분합니다. 확인 신호는 현재부터의 조건부 지연 확률이 아닙니다. 새 모형(연구용)은 분할 이후 발행건 및 충분한 평가 표본에서만 표시합니다. 이 도구는 수동 확인을 지원하며 연락·추심·신용 조치를 자동화하지 않습니다.</p>
 <div class="filter-grid">
-<label>잔액 상태<select id="queue-mode"><option value="all">전체 미결제</option><option value="overdue">만기 경과</option><option value="late6">6평일 이상 경과</option><option value="notdue">미도래 또는 만기 당일</option><option value="signal">기존 추정치가 비용 임계값 이상 (확인 후보)</option></select></label>
+<label>잔액 상태<select id="queue-mode"><option value="all">전체 미결제</option><option value="overdue">만기 경과</option><option value="late6">관측된 6평일 이상 경과</option><option value="notdue">미도래 또는 만기 당일</option><option value="signal">6평일 미만 · 발행 추정치가 임계값 이상</option></select></label>
 <label>거래처 코드 검색<input id="buyer-filter" type="search" placeholder="거래처 코드 일부"></label>
 <label>정렬<select id="queue-sort"><option value="days">경과일 많은 순</option><option value="amount">미결제 금액 큰 순</option><option value="estimate">기존 발행 추정치 높은 순</option></select></label>
 </div><p id="queue-summary" class="muted" aria-live="polite"></p>

@@ -206,7 +206,7 @@ export function manualQueue(rows,{mode="all",buyer="",sort="days",threshold=.5}=
   const query=buyer.trim().toLowerCase();
   const result=rows.filter(x=>(!query||x.buyer.toLowerCase().includes(query))&&(
     mode==="overdue"?x.days>0:mode==="late6"?x.lateWeekdays>=6:mode==="notdue"?x.days===0:
-    mode==="signal"?x.prob!==null&&x.prob>=threshold:true));
+    mode==="signal"?x.lateWeekdays<6&&x.prob!==null&&x.prob>=threshold:true));
   return result.sort(sort==="amount"?(a,b)=>b.amount-a.amount||b.days-a.days:
     sort==="estimate"?(a,b)=>(b.prob??-1)-(a.prob??-1)||b.days-a.days:
     (a,b)=>b.days-a.days||b.amount-a.amount);
